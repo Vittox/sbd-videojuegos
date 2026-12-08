@@ -26,3 +26,14 @@ GRANT SELECT ON tienda_juegos.v_mis_compras        TO 'rol_menor';
 GRANT SELECT ON tienda_juegos.v_mis_mensajes       TO 'rol_menor';
 GRANT EXECUTE ON PROCEDURE tienda_juegos.sp_comprar_juego  TO 'rol_menor';
 GRANT EXECUTE ON PROCEDURE tienda_juegos.sp_comprar_objeto TO 'rol_menor';
+
+-- 4. rol_moderador: solo lectura de vistas de moderacion y analitica, sin transacciones
+GRANT SELECT ON tienda_juegos.v_cuentas_publicas  TO 'rol_moderador';
+GRANT SELECT ON tienda_juegos.v_compras_analitica TO 'rol_moderador';
+
+-- 5. rol_dba: administracion diaria de la base de datos, sin privilegios globales
+--    y sin GRANT OPTION. root queda reservado a la administracion local.
+GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES, INDEX, TRIGGER,
+      CREATE, ALTER, DROP, CREATE VIEW, SHOW VIEW,
+      CREATE ROUTINE, ALTER ROUTINE, EXECUTE
+  ON tienda_juegos.* TO 'rol_dba';
