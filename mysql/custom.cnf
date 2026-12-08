@@ -1,0 +1,21 @@
+[mysqld]
+# CIS 4.x - Superficie de ataque y sistema de archivos
+local_infile = OFF
+secure_file_priv = /var/lib/mysql-files/
+sql_mode = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+
+# CIS 5.x y 6.x - Auditoria y registro de eventos
+log_error_verbosity = 3
+slow_query_log = ON
+long_query_time = 2
+general_log = OFF
+
+# CIS 7.x y 8.x - Politica de contrasenas, roles y red
+default_password_lifetime = 90
+activate_all_roles_on_login = ON
+require_secure_transport = ON
+skip_name_resolve = ON
+max_user_connections = 20
+max_connect_errors = 10
+wait_timeout = 600
+interactive_timeout = 600
