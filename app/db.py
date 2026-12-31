@@ -10,6 +10,7 @@ def conectar(usuario, clave):
         user=usuario,
         password=clave,
         ssl_disabled=False,
+        autocommit=True,
     )
 
 
