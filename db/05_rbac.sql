@@ -43,3 +43,17 @@ GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES, INDEX, TRIGGER,
 -- ============================================================================
 CREATE USER IF NOT EXISTS 'dba_test'@'%' IDENTIFIED BY 'Sbd_Test_2026!'
   PASSWORD EXPIRE INTERVAL 90 DAY;
+
+-- ============================================================================
+-- 7. Retirar los permisos directos concedidos en 02_vistas.sql
+-- ============================================================================
+REVOKE IF EXISTS SELECT ON tienda_juegos.v_cuentas_publicas
+  FROM 'jugador_test'@'%', 'menor_test'@'%', 'moderador_test'@'%';
+REVOKE IF EXISTS SELECT ON tienda_juegos.v_catalogo_disponible
+  FROM 'jugador_test'@'%', 'menor_test'@'%';
+REVOKE IF EXISTS SELECT ON tienda_juegos.v_mis_compras
+  FROM 'jugador_test'@'%', 'menor_test'@'%';
+REVOKE IF EXISTS SELECT ON tienda_juegos.v_mis_mensajes
+  FROM 'jugador_test'@'%', 'menor_test'@'%';
+REVOKE IF EXISTS SELECT ON tienda_juegos.v_compras_analitica
+  FROM 'moderador_test'@'%';
