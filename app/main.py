@@ -156,14 +156,12 @@ def comprar_juego(conexion, nick):
             "CALL sp_comprar_juego(%s, %s, %s, %s)",
             (yo["id_cuenta"], id_juego, id_metodo, "127.0.0.1"),
         )
-        resultado = None
-        for conjunto in cursor.stored_results():
-            resultado = conjunto.fetchone()
-        conexion.commit()
+        resultado = cursor.fetchone()
+        while cursor.nextset():
+            pass
         if resultado:
-            print(f"Compra realizada. Factura {resultado[1]}, importe {resultado[2]} EUR.")
+            print(f"Compra realizada. Factura {resultado['numero_factura']}, importe {resultado['importe']} EUR.")
     except mysql.connector.Error as err:
-        conexion.rollback()
         if err.errno == 1644:
             print(f"No se pudo completar la compra: {err.msg}")
         else:
