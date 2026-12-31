@@ -99,12 +99,12 @@ Entregables de M0: esquema SQL, script de datos, `docker-compose.yml`, README, i
 
 ## Puesta en marcha
 1. `cp .env.example .env` (en Windows: `copy .env.example .env`) y rellenar los valores. `MYSQL_DATABASE` debe ser `tienda_juegos`.
-2. `docker compose up -d --build` y esperar a que el contenedor figure como `healthy` (`docker compose ps`). Los scripts de `db/` (`01_esquema.sql` a `05_rbac.sql`) se cargan solos por orden alfabético la primera vez, con el volumen vacío. `docker compose up` construye la imagen de MySQL con `mysql/custom.cnf` incluido.
+2. `docker compose up -d --build` y esperar a que el contenedor figure como `healthy` (`docker compose ps`). Los scripts de `db/` (`01_esquema.sql` a `08_acceso_app.sql`) se cargan solos por orden alfabético la primera vez, con el volumen vacío. `docker compose up` construye la imagen de MySQL con `mysql/custom.cnf` y el fichero del keyring ya creados con dueño `mysql`.
 3. `python -m venv .venv`, activar el entorno y `pip install -r requirements.txt`.
-4. `python db/seed_datos_v2.py` carga los datos sintéticos (1.095 filas con la semilla por defecto). Con `--reset` vacía las tablas y vuelve a cargar.
+4. `python db/seed_datos_v2.py` carga los datos sintéticos (950 filas con la semilla por defecto). Con `--reset` vacía las tablas y vuelve a cargar.
 5. Para probar desde cero: `docker compose down -v` y volver al paso 2.
 
-La aplicación (`app/main.py`) llegará en hitos posteriores.
+6. `python app/main.py` arranca la aplicación. Se entra con cualquiera de las cuentas de prueba de jugador o moderador (por ejemplo `jugador_test`) y la contraseña de `SEED_TEST_PASSWORD`. Necesita `APP_ENCRYPTION_KEY` y `APP_DB_TEST_PASSWORD` en el `.env`.
 
 ## Usuarios de prueba
 Todos son datos sintéticos. La contraseña de las cuentas de aplicación se define en la variable `SEED_TEST_PASSWORD` del `.env`. Si no se define, el script genera una aleatoria y la muestra una sola vez al terminar.
@@ -175,12 +175,12 @@ Los roles de negocio no tienen privilegios sobre tablas base: solo `SELECT` sobr
 ### Cifrado de columnas (`app/seguridad.py`, `db/06_cifrado.sql`)
 - `cuenta.telefono` y `metodo_pago.numero`/`caducidad` se cifran con Fernet (AES-128 en modo CBC + HMAC) antes de guardarlos; la clave vive en `APP_ENCRYPTION_KEY` (`.env`), nunca en el repositorio.
 - `metodo_pago.ultimos_4` guarda en claro solo los 4 últimos dígitos, para poder mostrarlos sin descifrar nada.
-- Las contraseñas de las cuentas siguen con hash `bcrypt` (12 rondas), como ya hacía `seed_datos_v2.py` desde M0.
-- Las tablas `cuenta`, `metodo_pago`, `compra` y `mensaje` tienen activado `ENCRYPTION = 'Y'` (cifrado de tablespace de InnoDB), con la clave maestra gestionada por el componente `keyring_file` de MySQL.
+- Las contraseñas de las cuentas siguen con hash `bcrypt` y sal aleatoria, como ya hacía `seed_datos_v2.py` desde M0.
+- Las tablas `cuenta`, `metodo_pago`, `compra` y `mensaje` tienen activado `ENCRYPTION = 'Y'` (cifrado de tablespace de InnoDB), con la clave maestra gestionada por el componente `component_keyring_file` de MySQL. El keyring vive dentro del contenedor, así que siempre hay que resetear con `docker compose down -v` (datos y keyring a la vez).
 
 ### Enmascaramiento por rol (`db/07_enmascaramiento.sql`)
 - `v_pagos_enmascarados`: a moderación solo le llegan el tipo de método y `**** **** **** XXXX`, nunca el número ni la caducidad reales.
-- `v_cuentas_soporte`: expone el correo como `m***@dominio.com` y no incluye ni el teléfono ni el hash de contraseña.
+- `v_cuentas_soporte`: expone el correo solo con la primera letra (`m***@dominio.com`) y no incluye ni el teléfono ni el hash de contraseña.
 
 ## Aplicación segura y control de inyección SQL (M3 · parte B)
 
@@ -203,10 +203,10 @@ La conexión usa TLS porque el servidor lo exige desde M2 (`require_secure_trans
 | Enviar un mensaje | Escritura | `sp_enviar_mensaje` (`db/08_acceso_app.sql`), nuevo procedimiento con el mismo patrón que M1: valida y lanza `SIGNAL` si el destinatario no existe o el mensaje está vacío |
 
 ### Inyección SQL: rama vulnerable y mitigación
-En la rama `vulnerable` (`app/main.py` de esa rama, basado en `app/main_vulnerable.py`), dos consultas se montan concatenando el texto del usuario en vez de usar parámetros:
+En la rama `vulnerable` (solo para la demostración, nunca se despliega), dos consultas se montan concatenando el texto del usuario en vez de usar parámetros:
 
 - **Login (in-band, UNION):** `obtener_rol()` construye `"... WHERE nick = '" + nick + "'"`. Como `verificar_password()` solo compara el hash que devuelve la consulta, basta con inyectar un `UNION SELECT` que aporte un hash de contraseña conocido por el atacante para entrar con cualquier rol, sin conocer ninguna cuenta real.
-- **Búsqueda en el catálogo (ciega, basada en tiempo):** `ver_catalogo()` construye `"... WHERE titulo LIKE '%" + termino + "%'"`. Un término como `' OR SLEEP(5)-- ` retrasa la respuesta aunque no se vea ningún dato, lo que confirma la inyección sin mensajes de error.
+- **Búsqueda en el catálogo (ciega, basada en tiempo):** `ver_catalogo()` construye `"... WHERE titulo LIKE '%" + termino + "%'"`. Con un término como `Destino Esas' AND IF(SUBSTRING(USER(),1,1)='j',SLEEP(5),0)-- -` la respuesta tarda 5 segundos si la condición es cierta y nada si no, así que se pueden sacar datos letra a letra sin ver ningún error. La consulta queda registrada en el slow query log con su `Query_time`.
 
 En `main` (rama por defecto), ambas consultas usan marcadores `%s` y pasan los valores como parámetros al conector, que los trata siempre como datos y no como SQL. Además se valida la longitud del `nick` antes de consultar. Repitiendo los mismos ataques contra esta versión, MySQL los trata como texto literal y no encuentra ninguna coincidencia.
 
