@@ -1,3 +1,8 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from app.seguridad import cifrar_dato
+
 #!/usr/bin/env python3
 """
 Carga de datos sinteticos (Faker) en la base de datos tienda_juegos.
@@ -459,7 +464,7 @@ def cargar(conn, d):
     insertar(cur, """INSERT INTO cuenta (id_cuenta, nick, email, telefono, password_hash, nombre,
                      apellidos, fecha_nacimiento, pais, ip_registro, fecha_registro, estado,
                      id_rol, id_empresa) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-             [(c["id"], c["nick"], c["email"], c["telefono"], c["password_hash"], c["nombre"],
+             [(c["id"], c["nick"], c["email"], cifrar_dato(c["telefono"]), c["password_hash"], c["nombre"],
                c["apellidos"], c["nacimiento"], c["pais"], c["ip"], c["registro"], c["estado"],
                c["id_rol"], c["id_empresa"]) for c in d["cuentas"]])
     insertar(cur, """INSERT INTO juego (id_juego, titulo, descripcion, precio, clasificacion_edad,
@@ -471,9 +476,9 @@ def cargar(conn, d):
                      VALUES (%s,%s,%s,%s,%s,%s)""",
              [(o["id"], o["id_juego"], o["nombre"], o["tipo"], o["rareza"], o["precio"])
               for o in d["objetos"]])
-    insertar(cur, """INSERT INTO metodo_pago (id_metodo, id_cuenta, tipo, titular, numero, caducidad,
-                     direccion_facturacion, fecha_alta) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
-             [(m["id"], m["id_cuenta"], m["tipo"], m["titular"], m["numero"], m["caducidad"],
+    insertar(cur, """INSERT INTO metodo_pago (id_metodo, id_cuenta, tipo, titular, numero, ultimos_4, caducidad,
+                     direccion_facturacion, fecha_alta) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+             [(m["id"], m["id_cuenta"], m["tipo"], m["titular"], cifrar_dato(m["numero"]), "".join(m["numero"].split())[-4:], cifrar_dato(m["caducidad"]),
                m["direccion"], m["alta"]) for m in d["metodos"]])
     insertar(cur, """INSERT INTO compra (id_compra, id_cuenta, id_metodo, id_juego, id_objeto, importe,
                      fecha, estado, numero_factura, ip_origen) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
