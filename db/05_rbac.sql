@@ -57,3 +57,14 @@ REVOKE IF EXISTS SELECT ON tienda_juegos.v_mis_mensajes
   FROM 'jugador_test'@'%', 'menor_test'@'%';
 REVOKE IF EXISTS SELECT ON tienda_juegos.v_compras_analitica
   FROM 'moderador_test'@'%';
+
+-- ============================================================================
+-- 8. Vincular usuarios y roles; el rol se activa en cada conexion
+-- ============================================================================
+GRANT 'rol_jugador'   TO 'jugador_test'@'%';
+GRANT 'rol_menor'     TO 'menor_test'@'%';
+GRANT 'rol_moderador' TO 'moderador_test'@'%';
+GRANT 'rol_dba'       TO 'dba_test'@'%';
+
+SET DEFAULT ROLE ALL TO
+  'jugador_test'@'%', 'menor_test'@'%', 'moderador_test'@'%', 'dba_test'@'%';
