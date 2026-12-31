@@ -44,6 +44,8 @@ LEFT JOIN objeto_ingame o ON co.id_objeto = o.id_objeto;
 -- ============================================================================
 -- 2. Vistas de restriccion de filas (cada usuario consulta solo sus registros)
 -- ============================================================================
+-- Se usa USER() y no CURRENT_USER(): dentro de una vista con SQL SECURITY DEFINER
+-- CURRENT_USER() devuelve al creador de la vista, no a quien la consulta.
 
 -- Historial propio de compras del usuario conectado (oculta ip_origen)
 CREATE OR REPLACE VIEW v_mis_compras AS
@@ -60,7 +62,7 @@ JOIN cuenta c ON co.id_cuenta = c.id_cuenta
 JOIN metodo_pago mp ON co.id_metodo = mp.id_metodo
 LEFT JOIN juego j ON co.id_juego = j.id_juego
 LEFT JOIN objeto_ingame o ON co.id_objeto = o.id_objeto
-WHERE c.nick = SUBSTRING_INDEX(CURRENT_USER(), '@', 1);
+WHERE c.nick = SUBSTRING_INDEX(USER(), '@', 1);
 
 -- Mensajes privados donde el usuario conectado es emisor o receptor
 -- y el mensaje no ha sido eliminado por moderacion
@@ -75,8 +77,8 @@ FROM mensaje m
 JOIN cuenta em ON m.id_emisor = em.id_cuenta
 JOIN cuenta re ON m.id_receptor = re.id_cuenta
 WHERE (
-    em.nick = SUBSTRING_INDEX(CURRENT_USER(), '@', 1)
-    OR re.nick = SUBSTRING_INDEX(CURRENT_USER(), '@', 1)
+    em.nick = SUBSTRING_INDEX(USER(), '@', 1)
+    OR re.nick = SUBSTRING_INDEX(USER(), '@', 1)
   )
   AND m.estado = 'normal';
 
@@ -96,7 +98,7 @@ FROM juego j
 JOIN categoria cat ON j.id_categoria = cat.id_categoria
 JOIN empresa ed ON j.id_desarrollador = ed.id_empresa
 JOIN empresa di ON j.id_distribuidor = di.id_empresa
-JOIN cuenta c ON c.nick = SUBSTRING_INDEX(CURRENT_USER(), '@', 1)
+JOIN cuenta c ON c.nick = SUBSTRING_INDEX(USER(), '@', 1)
 WHERE j.clasificacion_edad <= TIMESTAMPDIFF(YEAR, c.fecha_nacimiento, CURDATE());
 
 -- ============================================================================
