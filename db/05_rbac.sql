@@ -37,3 +37,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE, REFERENCES, INDEX, TRIGGER,
       CREATE, ALTER, DROP, CREATE VIEW, SHOW VIEW,
       CREATE ROUTINE, ALTER ROUTINE, EXECUTE
   ON tienda_juegos.* TO 'rol_dba';
+
+-- ============================================================================
+-- 6. Cuenta de administracion (la contrasena cumple validate_password de 04)
+-- ============================================================================
+CREATE USER IF NOT EXISTS 'dba_test'@'%' IDENTIFIED BY 'Sbd_Test_2026!'
+  PASSWORD EXPIRE INTERVAL 90 DAY;
