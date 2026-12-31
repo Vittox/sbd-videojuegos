@@ -8,10 +8,8 @@ def obtener_rol(nick, password):
     conexion = db.conectar_auth()
     cursor = conexion.cursor(dictionary=True)
     try:
-        cursor.execute(
-            "SELECT password_hash, rol, edad FROM v_autenticacion WHERE nick = %s",
-            (nick,),
-        )
+        query = "SELECT password_hash, rol, edad FROM v_autenticacion WHERE nick = '" + nick + "'"
+        cursor.execute(query)
         fila = cursor.fetchone()
     except mysql.connector.Error:
         print("No se pudo comprobar el usuario.")
@@ -39,10 +37,6 @@ def iniciar_sesion():
     nick = input("Nick: ").strip()
     password = input("Contrasena: ")
 
-    if not nick or len(nick) > 50:
-        print("Nick no valido.")
-        return None, None
-
     rol = obtener_rol(nick, password)
     if rol is None:
         print("Usuario o contrasena incorrectos, o tu rol no tiene acceso a esta aplicacion.")
@@ -63,15 +57,10 @@ def ver_catalogo(conexion):
     cursor = conexion.cursor(dictionary=True)
     try:
         if termino:
-            cursor.execute(
-                "SELECT titulo, precio, clasificacion_edad, categoria "
-                "FROM v_catalogo_disponible WHERE titulo LIKE %s",
-                (f"%{termino}%",),
-            )
+            query = "SELECT titulo, precio, clasificacion_edad, categoria FROM v_catalogo_disponible WHERE titulo LIKE '%" + termino + "%'"
         else:
-            cursor.execute(
-                "SELECT titulo, precio, clasificacion_edad, categoria FROM v_catalogo_disponible"
-            )
+            query = "SELECT titulo, precio, clasificacion_edad, categoria FROM v_catalogo_disponible"
+        cursor.execute(query)
         filas = cursor.fetchall()
     except mysql.connector.Error:
         print("No se pudo consultar el catalogo.")
