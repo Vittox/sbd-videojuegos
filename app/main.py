@@ -64,13 +64,13 @@ def ver_catalogo(conexion):
     try:
         if termino:
             cursor.execute(
-                "SELECT titulo, precio, clasificacion_edad, categoria "
+                "SELECT id_juego, titulo, precio, clasificacion_edad, categoria "
                 "FROM v_catalogo_disponible WHERE titulo LIKE %s",
                 (f"%{termino}%",),
             )
         else:
             cursor.execute(
-                "SELECT titulo, precio, clasificacion_edad, categoria FROM v_catalogo_disponible"
+                "SELECT id_juego, titulo, precio, clasificacion_edad, categoria FROM v_catalogo_disponible"
             )
         filas = cursor.fetchall()
     except mysql.connector.Error:
@@ -83,7 +83,7 @@ def ver_catalogo(conexion):
         print("No hay juegos disponibles para tu cuenta.")
         return
     for f in filas:
-        print(f"{f['titulo']} - {f['precio']} EUR - +{f['clasificacion_edad']} - {f['categoria']}")
+        print(f"{f['id_juego']}: {f['titulo']} - {f['precio']} EUR - +{f['clasificacion_edad']} - {f['categoria']}")
 
 
 def ver_historial(conexion):
